@@ -1,7 +1,7 @@
 # Y&T Paws Platform — Testing Strategy
 
-**Version:** 1.1
-**Updated:** 2026-08-10
+**Version:** 1.2
+**Updated:** 2026-12-11
 **Status:** Implemented baseline; external-provider certification remains blocked pending provisioned accounts.
 
 ## 1. Quality gates
@@ -49,9 +49,30 @@ Jest coverage instrumentation is enabled with the reviewed initial global floor:
 
 Each release variable uses `owner|verifiedAt|expiresAt|reference`. The checker rejects missing owners, future/malformed verification dates, expired evidence and non-traceable references, then emits an uploaded validation manifest.
 
+## 7. Planned test strategy for the rewrite (added 2026-12-11)
+
+> Planned, not implemented. §1–§6 describe the shipped gates. The rewrite keeps every gate there and adds the cases below, following the same rules as §4 (an allowed user and a denied user; duplicate and concurrent delivery; PostgreSQL constraints, not only application checks).
+
+| Area | Required tests |
+|---|---|
+| Tasks | Permission matrix (business member vs customer; creator/owner/admin delete vs other staff); private tasks never returned to others; `scope=all` and `scope=mine` results; soft delete hidden and purged after 30 days (job is idempotent); end before start rejected; minutes-since-midnight round trip including a daylight-saving day in `Business.timezone` |
+| Devices | Pairing code single use, expiry after 10 minutes, hashed at rest; sixth active device rejected; device credential accepted only on `/device/*` and rejected elsewhere; revoked device gets `401`; stale `version` on `POST /device/actions` is rejected and re-rendered; duplicate action after reconnect does not toggle twice |
+| Display rendering | Golden-image tests for the board (empty day, full page, long Chinese and English titles, private marker, completed tasks); touch-region map matches the drawn rows; image is exactly the documented size and format |
+| Shared report links | Valid link shows only report text and photos; expired and revoked links return no content; token stored as SHA-256 hash; token redacted in logs; unauthenticated route has no cookies and is rate limited |
+| Capacity rules | Parity suite: the new `CapacityRule` model must give the same accept/reject results as the current `maxConcurrentBookings` tests (overlap rule `existing.startDate < requested.endDate AND existing.endDate > requested.startDate`, boundaries, released capacity); concurrent bookings still serialize |
+| Cancellation window | Configured window at, before and after the exact cutoff in the business time zone; default 24 hours |
+| Media | Completion confirmation required before a report shows a photo; retention job deletes only expired assets; authorization still re-checked on every signed read |
+| Voice (V1.5) | Evaluation gates from `06_AI_Agent_Design.md` §13.8; prompt-injection cases inside task titles and spoken text cannot add tools or touch non-task data; delete requires two confirmations enforced by the server; customers rejected; no audio or transcript persisted; feature off when `VOICE_COMMANDS_ENABLED` is unset |
+| Monorepo / contract | CI runs both the OpenAPI drift check and a shared-types check so `packages/shared` cannot diverge from the API; the project drift check keeps covering the core documents |
+
+**Hardware and providers.** Real e-ink firmware, Wi-Fi reconnection, partial-refresh ghosting and the speech provider cannot be certified by mocks. They join the release-evidence gate (§6) as device-test and provider-test entries when those features are about to ship.
+
+**Learning-project note.** The rewrite is written by hand; tests are written together with each module rather than after the whole app, so the CI gates stay green throughout.
+
 ## Change Log
 
 | Date | Version | Change |
 |---|---|---|
 | 2026-08-08 | 1.0 | Defined repository and external-provider gates, mapped real E2E coverage and separated mock confidence from production certification. |
 | 2026-08-10 | 1.1 | Added enforced coverage floors/artifacts, generated OpenAPI drift and structured expiring release evidence. |
+| 2026-12-11 | 1.2 | Added §7 planned tests for tasks, devices, display rendering, shared links, capacity parity, cancellation window, media, voice and the monorepo contract; §1–§6 unchanged. |

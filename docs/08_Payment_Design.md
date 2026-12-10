@@ -1,7 +1,7 @@
 # Y&T Paws Platform — Payment Design
 
-**Version:** 1.0  
-**Updated:** 2026-08-07  
+**Version:** 1.1  
+**Updated:** 2026-12-11  
 **Status:** V1 code implemented; real Stripe/WeChat production verification remains an external launch gate.
 
 ## 1. Scope and principles
@@ -105,8 +105,19 @@ Stripe Checkout for this App pays for real-world pet-care services, not digital 
 
 Partial refunds, deposits, saved cards, subscriptions, automatic WeChat merchant API, chargeback workflow and multi-currency accounting are outside V1.
 
+## 12. Planned changes for the rewrite (added 2026-12-11)
+
+> Planned, not implemented. §1–§11 describe the shipped V1 payment code and stay correct until the rewrite replaces it.
+
+- **Both payment methods for every customer.** Stripe card checkout and manual WeChat QR are offered to all customers; the method is not tied to the customer's region or the business `region` field. The method selector keeps its two options and the existing per-method and cross-method uniqueness rules (§2, §6) apply unchanged.
+- **Unchanged money rules.** Price snapshots, server-computed amounts, signed provider events, atomic transitions, full-amount owner-initiated refunds and the "never mark paid from a browser redirect" rule all carry over to the rewrite. Refunds stay manual and are never triggered automatically by a cancellation.
+- **Configurable cancellation window.** The fixed 24-hour cutoff becomes `Business.cancellationWindowHours` (default 24, `04_Database_Design.md` §9.1, `05_API_Design.md` §10). The cutoff is computed in `Business.timezone`. Cancelling a paid booking still does not refund it; the in-app warning text must show the configured window.
+- **No payment data in shared links or on companion devices.** Shared daily-report pages (`11_Security.md` §13.2) and e-ink displays (§13.1) never return amounts, payment state or references.
+- **Open items.** Whether Stripe offers WeChat Pay for this account is unverified (`01_Project_Overview.md` §16); until confirmed, WeChat stays the manual QR flow. Deposits, partial refunds and saved cards remain deferred (§11).
+
 ## Change Log
 
 | Date | Version | Change |
 |---|---|---|
 | 2026-08-07 | 1.0 | Documented implemented Stripe/WeChat flows, concurrency invariants, refunds, recovery, permissions and production verification. |
+| 2026-12-11 | 1.1 | Added §12 planned rewrite changes: both payment methods for all customers, configurable cancellation window in the business time zone, no payment data on shared links or devices; §1–§11 unchanged. |

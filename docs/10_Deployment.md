@@ -1,7 +1,7 @@
 # Y&T Paws Platform — Deployment
 
-**Version:** 1.2
-**Updated:** 2026-08-09
+**Version:** 1.3
+**Updated:** 2026-12-11
 **Status:** Deployment code baseline implemented; hosting, domains and production credentials are not yet provisioned.
 
 ## 1. Target topology
@@ -115,6 +115,50 @@ Operational commands:
 - EAS UUID, Apple and Google credentials.
 - Replace every EAS placeholder and run preview/production smoke tests.
 
+## 13. Planned deployment for the rewrite (added 2026-12-11)
+
+> Planned, not implemented. §1–§12 describe the deployment baseline as it exists (container, migrations, health probes, CI). Nothing below changes them until the maintainer provisions the new environment.
+
+### 13.1 Target on AWS (New Zealand region)
+
+```mermaid
+flowchart LR
+  M[Mobile app] -->|HTTPS| CF[CloudFront]
+  W[Web client / shared report links] -->|HTTPS| CF
+  D[E-ink display, 2.4 GHz Wi-Fi] -->|HTTPS| CF
+  CF --> A[API container on EC2]
+  A --> R[(RDS PostgreSQL)]
+  A --> S[S3 private bucket]
+  A --> X[Resend / Stripe / Expo Push]
+```
+
+| Item | Plan |
+|---|---|
+| Region | AWS NZ region (ap-southeast-6). The availability of EC2, RDS, S3, CloudFront and any other service there must be checked before the account is opened; fall back to the nearest region that offers them only with a recorded decision |
+| Compute | The existing Docker image on EC2 with `/health/live` and `/health/ready` probes |
+| Database | RDS PostgreSQL with automated backups; the checksum backup, disposable-restore and immutable-digest rollback commands from §6/§11 are reused |
+| Media | Private S3 bucket, signed reads as today, lifecycle rule matching `Business.mediaRetentionMonths` (`04_Database_Design.md` §9.7) |
+| Edge | CloudFront in front of the API and the public shared-link page; the application rate limits stay in place, an edge/WAF limit is added for `GET /s/:token` and `/device/*` |
+| Timing | The AWS account is opened only when hands-on practice starts (`14_Roadmap.md` §7.4); the current provider recommendation in §1 remains valid until then |
+
+The provider-agnostic rule in `03_System_Architecture.md` still applies: AWS is a plan, and no code may depend on an AWS-only feature without a recorded decision.
+
+### 13.2 New runtime concerns
+
+- **Scheduled jobs** (task purge after 30 days, share-link expiry, media retention, pairing-code expiry) run inside the API process. With more than one instance they must be idempotent and use a database lock or a single scheduled runner.
+- **Devices.** Displays connect over 2.4 GHz Wi-Fi only (candidate hardware limit). The device endpoints share the API host; there is no separate device broker.
+- **Shared-link domain.** A stable HTTPS domain for report links is needed before links are sent to customers, because a link that changes domain breaks every link already sent. Whether the page is served by the API host or a separate web host is open (`01_Project_Overview.md` §16).
+- **Config additions** (names provisional): `VOICE_COMMANDS_ENABLED` (default off), speech/LLM provider keys (only when voice is on), share-link base URL, display image format limits. Production startup must still fail fast when a required value is missing or unsafe.
+- **Monorepo CI.** The workflow is extended for `apps/*` and `packages/shared` paths with the same gates as §10 (`15_Development_Handbook.md` §12).
+
+### 13.3 Provisioning checklist additions
+
+- AWS account, budget alarm, NZ-region service availability check.
+- RDS, EC2, S3 bucket with lifecycle rule, CloudFront distribution and certificates.
+- Domain for shared report links and DNS.
+- Display firmware signing/update path (when firmware starts).
+- Voice provider account and spend limit (V1.5).
+
 ## Change Log
 
 | Date | Version | Change |
@@ -122,3 +166,4 @@ Operational commands:
 | 2026-08-07 | 1.0 | Documented the implemented container/migration/health/CI baseline and the remaining production provisioning, release and rollback process. |
 | 2026-08-08 | 1.1 | Added fail-fast EAS release URL validation and CI checks for App policies plus core-document/configuration drift. |
 | 2026-08-09 | 1.2 | Added checksum backups, disposable restore verification and immutable-digest rollback verification commands. |
+| 2026-12-11 | 1.3 | Added §13 planned AWS NZ deployment, new runtime concerns (scheduled jobs, devices, shared-link domain, config, monorepo CI) and checklist additions; §1–§12 unchanged. |

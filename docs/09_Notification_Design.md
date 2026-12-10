@@ -1,7 +1,7 @@
 # Y&T Paws Platform — Notification Design
 
-**Version:** 1.3
-**Updated:** 2026-08-10
+**Version:** 1.4
+**Updated:** 2026-12-11
 **Status:** In-app notifications implemented; remote push implemented but awaits EAS physical-device verification.
 
 ## 1. Scope
@@ -80,6 +80,17 @@ Production metrics should track durable rows, push attempts, accepted tickets, r
 
 User notification preferences, quiet hours, bulk campaigns, scheduled reminders, push deep-link routing and provider-guaranteed delivery are outside V1. Multiple devices and per-recipient single-language payloads are implemented.
 
+## 10. Planned changes for the rewrite (added 2026-12-11)
+
+> Planned, not implemented. §1–§9 describe the shipped notification system.
+
+- **Same model.** The rewrite keeps durable in-app notifications, best-effort Expo push, multi-device tokens, Expo ticket/receipt reconciliation and the rule that a notification is rendered in the recipient's `User.locale` at creation time. No separate `messageKey/params` storage is introduced.
+- **No notifications for tasks by default.** Shared tasks (`01_Project_Overview.md` §3.5) do not create notifications in the first rewrite release; staff see them in the app and on the display. Whether assigning a task should notify the assignee is an open item — if added, it reuses the existing `NotificationsService` and must not add a public create endpoint.
+- **E-ink displays poll, they are not push targets.** A display refreshes on its own interval (default 15 minutes) and after a touch action; it never registers a push token and does not appear in `PushDevice`.
+- **Shared report links do not notify.** Creating or opening a link creates no notification. The business sends the link itself through WhatsApp or WeChat.
+- **Voice (V1.5).** Voice commands create no notifications and send nothing to the customer.
+- **Unchanged limits.** Notification preferences, quiet hours, campaigns, scheduled reminders and deep-link routing stay deferred (§9). Physical-device push verification remains a release evidence gate.
+
 ## Change Log
 
 | Date | Version | Change |
@@ -88,3 +99,4 @@ User notification preferences, quiet hours, bulk campaigns, scheduled reminders,
 | 2026-08-08 | 1.1 | Added multi-device token storage/targeted unregister and bilingual system-event payloads; retained physical-device delivery as a release evidence gate. |
 | 2026-08-09 | 1.2 | Persisted Expo tickets and added receipt polling, invalid-token removal, exponential retry and terminal failure tracking. |
 | 2026-08-10 | 1.3 | Persisted account locale and selected one recipient language before durable notification and push delivery. |
+| 2026-12-11 | 1.4 | Added §10 planned rewrite changes: model unchanged, no task notifications by default (open item), displays poll instead of using push, no notifications for shared links or voice. |
