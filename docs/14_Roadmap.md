@@ -1,8 +1,8 @@
 # Y&T Paws Platform — Roadmap
 
-**Version:** 1.2
+**Version:** 1.3
 **Updated:** 2026-12-11
-**Status:** Draft — sequencing confirmed by the maintainer; specific calendar dates not yet set. §7 (rewrite track, added 2026-12-11) is planned work, not implemented state.
+**Status:** Draft — sequencing confirmed by the maintainer, including the December order in §7; specific calendar dates not yet set. §7 is planned work, not implemented state.
 
 This document adds **sequencing and priority** on top of the phases already defined in `01_Project_Overview.md` §7 (Product Vision) and §10 (Scope). It does not restate what each phase contains — see those sections for feature lists. What follows is *when* and *in what order*, including one deliberate reordering versus the original V1→V4 sketch.
 
@@ -92,9 +92,9 @@ Context: the maintainer is rewriting the app by hand (Documentation Driven Devel
 | Web client / dashboard | Reuse the same API and shared types; the shared daily-report link (`GET /s/:token`) is the first web page and ships with the rewrite | Mobile app releases |
 | Voice commands (V1.5) | Phone/web first, device later; staff/owner/admin only; every change needs confirmation (`06` §13) | Everything above — off by default behind `VOICE_COMMANDS_ENABLED` |
 
-### 7.3 Relationship to the V1.5 AI order — proposed, needs maintainer confirmation
+### 7.3 Relationship to the V1.5 AI order — decided 2026-12-11
 
-The August order (§2) puts AI daily reports → AI assistant → private chat directly after V1 testing. The December order above does not mention AI. **Proposed default:** the AI features keep their relative order but start after the web client (step 4); voice task commands are the exception because they reuse the task model and can land as soon as e-ink does. This is a proposal, recorded so the conflict is visible — it is not yet a decision (`01` §16).
+The August order (§2) puts AI daily reports → AI assistant → private chat directly after V1 testing. The December order above does not mention AI. **Decision (confirmed by the maintainer):** the AI features keep their relative order (daily reports → assistant → private chat) but start after the web client (step 4). Voice task commands are the exception: they reuse the task model, so they can land as soon as the e-ink display does, still behind `VOICE_COMMANDS_ENABLED`.
 
 ### 7.4 Open points
 
@@ -110,3 +110,4 @@ The August order (§2) puts AI daily reports → AI assistant → private chat d
 | 2026-08-11 | 1.0 | Initial draft from maintainer dictation: V1 launch deliberately deferred past internal testing, V1.5 priority order (AI daily reports → AI assistant → private chat), and Camera + e-commerce moved to last priority ahead of V4 placement, which remains undecided |
 | 2026-08-11 | 1.1 | Reconciled §6: `01_Project_Overview.md` §7/§10 updated in place (v0.24) to point back here for sequencing, closing the gap this doc originally flagged |
 | 2026-12-11 | 1.2 | Added §7 rewrite track and December priorities (AWS certification → rewrite → e-ink V1.1 → web client → web dashboard; cameras later; used-goods trading dropped); noted in §2 that §7 supersedes the pipeline where they differ; recorded the AI-order interleaving as a proposal needing confirmation |
+| 2026-12-11 | 1.3 | §7.3: maintainer confirmed that AI features keep their order but start after the web client, with voice task commands allowed right after the e-ink display; removed the "proposal" wording |

@@ -1,6 +1,6 @@
 # 01 · Project Overview
 
-**Document Status:** Draft v0.26
+**Document Status:** Draft v0.27
 **Last Updated:** 2026-12-11
 **Maintainer:** Xiyun Liu (Product Owner & Developer)
 
@@ -289,7 +289,7 @@ PetHome follows Documentation Driven Development, completed one document at a ti
 - **E-ink board:** target display is 480×800 with 4-level grayscale, 2.4 GHz Wi-Fi only, a built-in microphone and battery, and a body narrow enough to sit on the back of a phone case. Candidate: M5Stack PaperMono-Lite. Verify availability and specifications before purchase.
 - **Cameras:** model, count and the shop's upload bandwidth are unknown. Recordings are kept in the shop; the path for remote viewing is decided in 07.
 - **Daily report video:** the shipped V1 is photo-only with a 5 MB image limit (v0.11). Whether the rewrite adds video, and with what size limit, is undecided.
-- **Where AI work sits relative to e-ink and web:** `14_Roadmap.md` orders AI daily reports → AI assistant → private chat as V1.5. The maintainer's December order for the rewrite is: AWS certification → rewrite → e-ink display → web client → web management console, with cameras later. How the two orderings interleave is not yet decided.
+- **Where AI work sits relative to e-ink and web (decided 2026-12-11):** AI daily reports → AI assistant → private chat (`14_Roadmap.md` §2) start after the web client; voice task commands may land right after the e-ink display. Full order: AWS certification → rewrite → e-ink display → web client → web management console, cameras later (`14_Roadmap.md` §7).
 - **Media storage provider:** S3-compatible storage is already used; AWS S3 is the plan for the rewrite, with R2 and other S3-compatible services as alternatives, decided in 10.
 - **Kennel concept:** introduced with cameras; daily capacity may then be derived from the number of kennels instead of entered by hand.
 - **Apple Developer Program:** a paid membership is required to test push notifications on a device and to release on the App Store.
@@ -328,3 +328,4 @@ PetHome follows Documentation Driven Development, completed one document at a ti
 | 2026-08-11 | v0.24 | Reconciled §7 and §10 with `14_Roadmap.md`: Version 2/3 scope buckets unchanged, but both sections now note that Camera and Pet Store/e-commerce are sequenced last rather than in version-number order, pointing to the Roadmap as the authoritative sequencing source | Xiyun Liu |
 | 2026-12-11 | v0.25 | Rewrite revision, built on v0.24: both payment methods offered to all customers; added the delivery-channels paragraph, Section 3.5 (Daily Task Coordination), Section 4.3 (Business Users), trainers and groomers as staff, shareable read-only daily-report links, owner-configurable shop rules (capacity rules generalising the current concurrent-booking limits, a per-business cancellation window replacing the fixed 24 hours, media retention), staff skills, companion-device credentials; added Version 1.1 (e-ink display, same backend as Version 1) and voice commands (Version 1.5); web clients added to Version 2; "Not Planned" and "Future Ideas" lists; internationalization, time-zone and retention goals; replaced the "Mobile Only" assumption with "Platform Reach"; follow-up column in the Documentation Map; Section 16 (Open Items) | Xiyun Liu |
 | 2026-12-11 | v0.26 | Documentation Map follow-ups marked done after 02 (v0.28), 03 (v0.30), 06 (v1.1), 11 (v1.3), 14 (v1.2) and 15 (v1.2) were updated; reworded one open item so the project drift check passes | Xiyun Liu |
+| 2026-12-11 | v0.27 | §16: recorded the maintainer's decision on where AI work sits relative to e-ink and web (matches `14_Roadmap.md` v1.3 §7.3) | Xiyun Liu |
