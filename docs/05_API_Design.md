@@ -1,6 +1,6 @@
 # Y&T Paws Platform — API Design
 
-**Version:** 1.4
+**Version:** 1.5
 **Updated:** 2026-12-11
 **Status:** §1–9 are the implemented REST API inventory for the current NestJS backend. §10 describes **planned additions for the rewrite** (tasks, companion devices, shared report links, shop rules, voice commands); none of §10 is implemented yet.
 
@@ -238,7 +238,7 @@ The backend renders the whole screen as an image and says which rectangles are t
 
 ### 10.9 Voice commands *(V1.5)*
 
-One flow serves phone, web and the e-ink device. Audio is sent to the backend, transcribed, interpreted, **never executed without confirmation**, and discarded immediately after transcription. Provider, prompt, tool schema and transcript logging are specified in `06_AI_Agent_Design.md`.
+One flow serves phone, web and the e-ink device. Audio is sent to the backend, transcribed, interpreted, **never executed without confirmation**, and discarded immediately after transcription. Provider-agnostic design, tool set, safety rules and evaluation gates are in `06_AI_Agent_Design.md` §13. Proposals are kept in the `VoiceProposal` table (`04_Database_Design.md` §9.10); neither audio nor transcript is stored.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
@@ -307,3 +307,4 @@ Upload limits (A3) are not decided; see §10.5 and 01 §16.
 | 2026-08-09 | 1.2 | Added refresh/logout/session-revocation endpoints and authenticated private-media reads. |
 | 2026-08-10 | 1.3 | Added generated OpenAPI drift enforcement, account locale updates and recipient-language notifications. |
 | 2026-12-11 | 1.4 | Added §10, planned additions for the rewrite: services (bilingual, staff skills), business settings, capacity rules and the configurable cancellation window, report-media confirmation, tasks, companion-device pairing and display endpoints, voice commands (V1.5), shared report links and the public share page, rate limits and permissions. §1–9 describe the implemented API and are unchanged. |
+| 2026-12-11 | 1.5 | §10.9 now points to 06 §13 and the `VoiceProposal` table for proposal storage. |

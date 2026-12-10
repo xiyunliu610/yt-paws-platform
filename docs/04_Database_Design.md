@@ -1,8 +1,8 @@
 # Y&T Paws Platform — Database Design
 
-**Version:** 1.3
+**Version:** 1.4
 **Updated:** 2026-12-11
-**Status:** §1–8 are implemented and describe the current Prisma/PostgreSQL schema. §9 describes **planned additions for the rewrite** (tasks, companion devices, shared report links, bilingual services, capacity rules, shop settings); nothing in §9 exists in `schema.prisma` yet.
+**Status:** §1–8 are implemented and describe the current Prisma/PostgreSQL schema. §9 describes **planned additions for the rewrite** (tasks, companion devices, shared report links, bilingual services, capacity rules, shop settings, voice-command proposals); nothing in §9 exists in `schema.prisma` yet.
 
 ## 1. Scope and source of truth
 
@@ -196,6 +196,12 @@ The upload flow is §7's, unchanged: the media service issues a presigned PUT UR
 | D4 | Notifications keep the implemented model (title and body rendered in the recipient's `User.locale` when created); no `messageKey` / `params` columns. The earlier proposal to store keys is dropped |
 | D5 | The rewrite starts from a new schema; no data migration unless the current database holds real customer data |
 
+### 9.10 Voice-command proposals *(V1.5)*
+
+| Model | Important fields | Rules |
+|---|---|---|
+| `VoiceProposal` | `userId` (cascade), `deviceId?` (set null), `intent` (`add` \| `edit` \| `delete`), `payload` (jsonb, the validated fields), `targetTaskId?`, `status` (`pending` \| `awaiting_second_confirmation` \| `executed` \| `cancelled` \| `expired`), `expiresAt` (creation + 5 minutes), `createdAt` | Holds a parsed voice command between "show it to the user" and "confirm" (`06_AI_Agent_Design.md` §13.5). Confirmation is a conditional update on `status`, so it executes at most once. **No audio and no transcript are stored.** A nightly job deletes rows one day after `expiresAt`. Index `(userId, status, expiresAt)` |
+
 ## Change Log
 
 | Date | Version | Change |
@@ -204,3 +210,4 @@ The upload flow is §7's, unchanged: the media service issues a presigned PUT UR
 | 2026-08-07 | 1.0 | Documented the implemented PostgreSQL/Prisma model, capacity indexes, payment constraints, deletion retention and migration operations. |
 | 2026-08-09 | 1.1 | Added per-device auth sessions and persistent Expo ticket/receipt state; corrected the retired User push-token field. |
 | 2026-12-11 | 1.3 | Added §9, planned additions for the rewrite: Business time zone, cancellation window and media retention; bilingual Service fields; StaffService; CapacityRule and CapacityRuleService (generalising the current concurrent-booking columns); Task; Device and PairingCode; DailyReportShare; MediaAsset; deletion and retention rules. §1–8 describe the implemented schema and are unchanged. |
+| 2026-12-11 | 1.4 | Added §9.10, `VoiceProposal` (voice-command proposals awaiting confirmation; no audio or transcript stored). |
