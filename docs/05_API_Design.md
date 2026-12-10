@@ -1,6 +1,6 @@
 # Y&T Paws Platform — API Design
 
-**Version:** 1.5
+**Version:** 1.6
 **Updated:** 2026-12-11
 **Status:** §1–9 are the implemented REST API inventory for the current NestJS backend. §10 describes **planned additions for the rewrite** (tasks, companion devices, shared report links, shop rules, voice commands); none of §10 is implemented yet.
 
@@ -230,7 +230,7 @@ The backend renders the whole screen as an image and says which rectangles are t
 | POST | `/device/heartbeat` | Optional `{ batteryPercent, rssi, firmware }`; updates `lastSeenAt`; `204` |
 | POST | `/device/voice/commands` | *(V1.5)* same as §10.9 |
 
-`GET /device/display` returns `version` (hash of the image), `view`, `image` (`format` `gray4` = 4 levels, two pixels per byte, row by row, 192,000 bytes at 480×800, or `mono1` = 1 bit per pixel; `width`, `height`, `url`, `bytes`), `regions` (`id`, `x`, `y`, `w`, `h`, `action` in image pixels) and `refreshAfterSec` (default 900; a tap or the button wakes the device sooner). The image is rendered at the stored `screenWidth` × `screenHeight` for the device's `grayLevels`. The server decides what each region means (`day.prev`, `day.next`, `task.toggle`, `task.delete`, `page.next`, `page.prev`, `voice.start`, `confirm.yes`, `confirm.no`); the device sends only `regionId`.
+`GET /device/display` returns `version` (hash of the image), `view`, `image` (`format` `gray4` = 4 levels, 2 bits per pixel, four pixels per byte, row by row, 96,000 bytes at 480×800, or `mono1` = 1 bit per pixel; `width`, `height`, `url`, `bytes`), `regions` (`id`, `x`, `y`, `w`, `h`, `action` in image pixels) and `refreshAfterSec` (default 900; a tap or the button wakes the device sooner). The image is rendered at the stored `screenWidth` × `screenHeight` for the device's `grayLevels`. The server decides what each region means (`day.prev`, `day.next`, `task.toggle`, `task.delete`, `page.next`, `page.prev`, `voice.start`, `confirm.yes`, `confirm.no`); the device sends only `regionId`.
 
 - A tap on a task's checkbox toggles it and redraws. A tap on delete redraws a confirmation screen with Yes / No regions; only `confirm.yes` soft-deletes. If `version` no longer matches the current screen, the tap is ignored and the current screen is returned, so a stale tap cannot act on the wrong task.
 - The screen shows the paired user's tasks for the day with `scope=all` semantics (private ones marked), in the standard order, completed tasks struck through and collapsed. Task text appears in the language it was typed in; headings and button labels follow the paired user's locale. The renderer needs a font stack covering Chinese and English.
@@ -308,3 +308,4 @@ Upload limits (A3) are not decided; see §10.5 and 01 §16.
 | 2026-08-10 | 1.3 | Added generated OpenAPI drift enforcement, account locale updates and recipient-language notifications. |
 | 2026-12-11 | 1.4 | Added §10, planned additions for the rewrite: services (bilingual, staff skills), business settings, capacity rules and the configurable cancellation window, report-media confirmation, tasks, companion-device pairing and display endpoints, voice commands (V1.5), shared report links and the public share page, rate limits and permissions. §1–9 describe the implemented API and are unchanged. |
 | 2026-12-11 | 1.5 | §10.9 now points to 06 §13 and the `VoiceProposal` table for proposal storage. |
+| 2026-12-11 | 1.6 | §10: corrected the `gray4` image size (4 levels = 2 bits per pixel = 96,000 bytes at 480×800; the earlier 192,000 assumed 16 levels). |
