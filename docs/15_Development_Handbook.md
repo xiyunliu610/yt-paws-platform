@@ -1,7 +1,7 @@
 # Y&T Paws Platform — Development Handbook
 
-**Version:** 1.1
-**Updated:** 2026-08-14
+**Version:** 1.2
+**Updated:** 2026-12-11
 **Status:** Draft — reflects the repository as implemented; expand as workflows change.
 
 ## 1. Repository layout
@@ -117,9 +117,45 @@ curl -X POST http://localhost:3000/auth/register-business \
 
 This repo writes docs from *implemented* state, not aspiration — see the tone of any file in `docs/`. Before starting non-trivial work, check whether an existing doc already covers the area (`01_Project_Overview.md` §15 is the map); update the relevant doc's **Change Log** table in the same change that alters the behavior it describes, rather than batching documentation later. A PR that changes behavior without touching the doc that describes it is the thing this convention exists to prevent.
 
+## 12. Planned: rewrite workspace (added 2026-12-11)
+
+> Everything above describes the repository as it is today. This section describes the **planned** layout for the hand-written rewrite (`14_Roadmap.md` §7); nothing here exists yet, and §1–§11 stay correct until the rewrite replaces them.
+
+### 12.1 Target layout
+
+```
+pethome/                     (monorepo, npm workspaces)
+├── apps/
+│   ├── mobile/              Expo app, Expo Router, development build
+│   ├── api/                 NestJS API (Prisma 7, PostgreSQL)
+│   └── web/                 web client and dashboard (later; also serves GET /s/:token)
+├── packages/
+│   └── shared/              shared TypeScript types and zod schemas generated from / checked against the OpenAPI spec
+├── firmware/                e-ink device (separate track, starts after the rewrite is stable)
+└── docs/                    this documentation set
+```
+
+Why a monorepo: the mobile app, API, web client and device share the same request/response shapes (`05_API_Design.md` §10). One `packages/shared` removes the copy-paste types that the current two-project layout needs.
+
+### 12.2 Rules for the rewrite
+
+- **Docs first, then code.** Each module gets its design section in `04`/`05` (already written for the new parts) before its code. The maintainer writes the code by hand; generated code is for reference only.
+- **Reuse before inventing.** Existing tables and flows stay as documented: `AuthSession` (not a new refresh-token table), `PushDevice`, concurrency-based capacity, the presigned upload flow. `04` §9 lists the only genuinely new tables.
+- **Dev build, not Expo Go.** The rewrite uses a development build so push, deep links and native modules behave like production. §4.1–4.3 stay valid for the current app only.
+- **Expo Router** replaces React Navigation; route files mirror the screens named in `02_Product_Requirements.md`.
+- **Same CI gates.** The rewrite keeps the OpenAPI drift check, `tsc --noEmit`, unit/e2e tests and the project drift check described in §9 and `13_Testing_Strategy.md`; the workflow file is extended for the new paths rather than replaced.
+- **Commits.** Conventional Commits as in §8; commits carry no tool attribution lines.
+
+### 12.3 Open points
+
+- Whether the rewrite lives in this repository (new directories beside the old apps) or in a new repository is not decided; the layout above is the same either way.
+- Package manager (npm workspaces vs pnpm) is not decided; the current projects use npm.
+- Firmware toolchain is not chosen (depends on the hardware, `01` §16).
+
 ## Change Log
 
 | Date | Version | Change |
 |---|---|---|
 | 2026-08-11 | 1.0 | Initial draft: setup, local run modes (including the tunnel/backend-port limitation and simulator prerequisites discovered while testing), code style, testing, git/CI, migration workflow and the single-Business reset gotcha |
 | 2026-08-14 | 1.1 | §9: added the `npm run api:check` step, which was missing from the CI pipeline description |
+| 2026-12-11 | 1.2 | Added §12 planned rewrite workspace (monorepo layout, Expo Router, shared types package, rules for the rewrite); §1–§11 unchanged and still describe the current repository |

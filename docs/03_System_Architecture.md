@@ -1,8 +1,8 @@
 # 03 · System Architecture
 
-**Document Status:** Draft v0.29
+**Document Status:** Draft v0.30
 **Related Documents:** `01_Project_Overview.md`, `02_Product_Requirements.md`
-**Last Updated:** 2026-08-10
+**Last Updated:** 2026-12-11
 **Maintainer:** Xiyun Liu (Product Owner & Developer)
 
 > This document defines PetHome's overall system structure: how components are divided, how they communicate, and where data flows. Detailed database table structures are in `04_Database_Design.md`; detailed API definitions are in `05_API_Design.md`. This document is only responsible for defining the "skeleton."
@@ -527,6 +527,72 @@ flowchart TB
 
 ---
 
+## 14. Planned architecture for the rewrite (added 2026-12-11)
+
+> **Status: planned.** §1–§13 describe the system as implemented and stay correct until the rewrite replaces it. This section adds what the rewrite introduces; table details are in `04_Database_Design.md` §9, endpoints in `05_API_Design.md` §10, security in `11_Security.md` §13, sequencing in `14_Roadmap.md` §7.
+
+### 14.1 Clients
+
+```mermaid
+flowchart TB
+    Mobile["Mobile app<br/>Expo Router, dev build"] -- HTTPS --> API
+    Web["Web client / dashboard<br/>(later)"] -- HTTPS --> API
+    Eink["E-ink display<br/>(Version 1.1)"] -- "HTTPS, Device credential" --> API
+    Friend["Customer opening a shared link<br/>(WhatsApp / WeChat)"] -- "GET /s/:token" --> API
+    API["NestJS modular monolith"] --> DB[("PostgreSQL")]
+    API --> Store["S3-compatible object storage"]
+    API -.-> STT["Speech-to-text + LLM<br/>(voice, V1.5, behind a flag)"]
+```
+
+- **Same API for every client.** Mobile, web and the display call the same NestJS application; the web client and the app share types from one package (`15_Development_Handbook.md` §12).
+- **Display is a thin client.** The server renders the task board to an image (gray4 at 480×800, or mono) and returns a touch-region map; the device only draws the image, reports which region was touched (`POST /device/actions`) and sleeps. No business logic runs on the device. Rendering on the server keeps firmware small and lets the layout change without reflashing.
+- **Shared link page.** `GET /s/:token` is a public, read-only, server-rendered page (no app, no login). It is a separate route group with its own rate limit and no cookies. Where it is hosted (same API host vs. a separate static/web host) is open (`01` §16).
+
+### 14.2 New backend modules
+
+| Module | Responsibility |
+|---|---|
+| `tasks` | Shared and private tasks, soft delete and the 30-day purge job |
+| `devices` | Pairing codes, device credentials, `/device/*` display and actions, heartbeat |
+| `report-shares` | Create/revoke share links, public page lookup by token hash |
+| `capacity` (extends `bookings`/`services`) | `CapacityRule` generalising today's concurrent-booking limits with the same overlap counting and Serializable transaction |
+| `media` (extends the existing upload flow) | `MediaAsset` records, completion confirmation, retention job |
+| `voice` (V1.5, flagged) | `SpeechToTextProvider`, `TaskCommandInterpreter`, `VoiceProposal`; design in `06` §13 |
+
+All remain modules of the same monolith; none is a separate service. Voice stays behind `VOICE_COMMANDS_ENABLED` and can be removed without touching the rest.
+
+### 14.3 Device authentication
+
+Devices do not use JWT. `Authorization: Device <deviceId>:<secret>` is accepted only by a dedicated guard on `/device/*`; the secret is stored hashed, shown once at pairing and revocable. A device acts as its paired user but can only read/change that user's tasks and call the voice endpoint. Sessions for people stay on the existing rotating `AuthSession` refresh tokens.
+
+### 14.4 Background jobs
+
+The rewrite adds small scheduled jobs inside the monolith: purge soft-deleted tasks (30 days), expire share links, delete report media past `mediaRetentionMonths`, expire pairing codes. They must be idempotent and safe to run on more than one instance (use database locks or a single scheduled runner); no queue system is introduced for this.
+
+### 14.5 Cloud target (planned)
+
+| Item | Plan |
+|---|---|
+| Region | AWS NZ region (ap-southeast-6); availability of each service there must be checked before the account is opened |
+| Compute / data | EC2 + RDS PostgreSQL |
+| Storage / delivery | S3 (private bucket, signed reads as today) + CloudFront |
+| When | Account opened only when hands-on practice starts (`14` §7.4); the existing Docker image and `/health/*` probes are reused |
+
+The provider-agnostic principle at the top of this document still holds: the choice is recorded here as a plan, and nothing in the code may depend on an AWS-only feature without an ADR.
+
+### 14.6 Decisions recorded
+
+| Decision | Choice | Rationale |
+|---|---|---|
+| Display rendering | Server-side image + touch-region map | Thin firmware; layout changes need no reflash; one rendering path for tests |
+| Device credential | Dedicated `Device` scheme, hashed secret, `/device/*` only | A stolen display must not reach customer data, payments or bookings |
+| New data | Reuse `AuthSession`, `PushDevice` and the concurrency-based capacity model; add only the tables in `04` §9 | Avoids a second source of truth for sessions, push and capacity |
+| Shared report links | Random token, SHA-256 hash stored, expiry + revoke, no personal data on the page | A link in WhatsApp/WeChat is effectively public; it must be limited and killable |
+| Voice | Closed tool set, proposal then confirmation, no audio/transcript stored | Limits prompt-injection and privacy impact (`06` §13) |
+| Background work | In-process scheduled jobs, no queue | Volumes are tiny; a queue adds operations cost with no benefit yet |
+
+---
+
 ## Change Log
 
 | Date | Version | Change | Author |
@@ -560,3 +626,4 @@ flowchart TB
 | 2026-08-08 | v0.27 | Recorded Expo Push as the selected V1 provider, aligned the booking care-information UI with backend authorization, and added fail-fast EAS release URL validation plus CI drift checks | Xiyun Liu |
 | 2026-08-08 | v0.28 | Added a database-enforced single-Business invariant, Helmet/CSP, global throttling, privacy-safe request logging, multi-device push tokens and bilingual notification payloads; corrected the nonexistent users-module diagram and made external security/provider checks release gates | Xiyun Liu |
 | 2026-08-09 | v0.29 | Added private authenticated media reads, rotating per-device sessions, Expo receipt reconciliation, and backup/restore/immutable-rollback verification tooling | Xiyun Liu |
+| 2026-12-11 | v0.30 | Added §14 planned architecture for the rewrite: web client and e-ink display as additional clients, server-rendered display with touch-region map, device authentication scheme, new modules (tasks, devices, report-shares, capacity, media, voice), scheduled jobs, AWS NZ cloud plan and six recorded decisions. §1–§13 unchanged | Xiyun Liu |

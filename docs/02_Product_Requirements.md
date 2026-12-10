@@ -1,8 +1,8 @@
 # 02 · Product Requirements Document
 
-**Document Status:** Draft v0.27
+**Document Status:** Draft v0.28
 **Related Document:** `01_Project_Overview.md`
-**Last Updated:** 2026-08-07
+**Last Updated:** 2026-12-11
 **Maintainer:** Xiyun Liu (Product Owner & Developer)
 **Scope:** Version 1 (six core modules, of equal priority, sequenced according to current development progress)
 
@@ -36,6 +36,8 @@ Before diving into individual modules, roles need to be defined clearly — beca
 **Design Principle:** The `User` table includes a `role` field from Version 1 onward (enum: `customer` / `staff` / `owner` / `admin`) — this avoids a future data migration. **Current behavior differs from the row above:** every endpoint guarded `@Roles('owner', 'admin')` (bookings, payments, services, businesses, staff management) treats `admin` as a second owner-equivalent role scoped to the same `businessId`, since these guards also require `user.businessId === resource.businessId`. There is no cross-business "platform admin" code path — a real `System Administrator` role, most likely without a `businessId` at all, is still Version 4 work, not something already reserved and dormant. See `04_Database_Design.md` for detailed field design.
 
 **Staff assignment scope (decided 2026-07-22):** Version 1 supports the Business Owner assigning a booking to one of their staff internally (`Booking.assignedStaffId`). Customers choosing a specific staff member themselves is explicitly deferred — it needs staff profile pages, availability, and possibly ratings, none of which are justified while Y&T Paws has only a handful of staff. Revisit once the owner-assignment flow is validated in real use and staff headcount grows; it should layer on top of the existing design (customer selection would just pre-fill `assignedStaffId` subject to the owner's confirmation) rather than requiring rework.
+
+**Roles in the rewrite (planned, 2026-12-11):** the four roles are unchanged. Trainers and groomers are `staff` (a staff member's skills are a property of the staff account, not a new role). Shared tasks, the e-ink display and voice commands are for `staff`, `owner` and `admin` only; customers never see them. Companion devices are not users: they authenticate with their own device credential and can call only `/device/*` (`11_Security.md` §13.1).
 
 Throughout this document, "user / customer" refers to the `Customer` role, and "business / service provider" refers to the `Business Owner` role (currently Y&T Paws).
 
@@ -356,6 +358,78 @@ Corresponding backend module: `reports`
 
 ---
 
+## Module 7 (planned): Shared Tasks, Companion Devices and Shared Report Links
+
+> **Status: planned for the rewrite (added 2026-12-11).** Nothing in this module is implemented. It extends the six V1 modules; the designs are in `01_Project_Overview.md` §3.5, `04_Database_Design.md` §9 and `05_API_Design.md` §10. Voice (US-07.6) is V1.5 and the e-ink display (US-07.4/07.5) is Version 1.1; the others ship with the rewrite.
+
+Corresponding backend modules: `tasks`, `devices`, `report-shares` (planned)
+
+### US-07.1 Create and Manage Shared Tasks
+> As a staff member, owner or admin, I want to add tasks with a date and an optional time range, so that everyone at the shop sees what has to be done today.
+
+**Acceptance Criteria**
+- Given I am staff, owner or admin, When I create a task with a title and date, Then it is visible to every member of the business by default
+- Given I mark a task "private", When other staff open the schedule, Then they do not see it
+- Given a task has start and end times, When the end is before the start, Then the system rejects it
+- Given any business member opens a shared task, When they edit or complete it, Then the change is saved and visible to everyone
+- Given I am the creator, owner or admin, When I delete a task, Then it is soft-deleted and purged after 30 days; other staff cannot delete it
+- Given the shop's time zone differs from the phone's, When a task is shown, Then times follow the business time zone
+
+*Decisions in `05` §10: A2 (permissions), D1 (times stored as minutes since midnight), D2 (30-day purge). Recurring tasks are not built; the model reserves a field only.*
+
+### US-07.2 Manage Shop Rules and Staff Skills
+> As a business owner, I want to set the cancellation window, per-service and per-business capacity and which staff can do which services, so that bookings follow how the shop really works.
+
+**Acceptance Criteria**
+- Given I change the cancellation window, When a customer cancels, Then the new window applies to bookings from then on (the 24-hour default stays until changed)
+- Given I set a capacity rule on a service, When a booking would exceed it on overlapping dates, Then the booking is rejected exactly as with the current concurrent-booking limits
+- Given a staff member has no skill for a service, When I assign a booking of that service, Then I get a clear warning or rejection as designed in `05` §10
+- Given I edit a service, When I enter Chinese and English names and descriptions, Then each customer sees the one matching their app language
+
+### US-07.3 Share a Daily Report by Link
+> As a business owner or staff member, I want to send a daily report to a customer through WhatsApp or WeChat as a link, so that they can open it without installing the app or logging in.
+
+**Acceptance Criteria**
+- Given a published daily report, When I create a share link, Then I can send it through the phone's share sheet
+- Given a customer opens the link, When it is valid, Then they see a read-only page with the report text and photos, and no personal data (no phone, address or account details)
+- Given a link is older than its expiry (default 7 days) or has been revoked, When someone opens it, Then they see an "expired" page and no report content
+- Given I revoke a link, When someone opens it afterwards, Then access is denied immediately
+- Given the same report, When I create several links, Then each can be revoked on its own
+
+*Open item (`01` §16): whether WeChat shows a link preview is unverified.*
+
+### US-07.4 Pair an E-ink Display (Version 1.1)
+> As a staff member, owner or admin, I want to pair a display in the shop with my account, so that it shows my tasks for the day.
+
+**Acceptance Criteria**
+- Given I am a business member, When I request pairing in the app, Then I get a 6-digit code valid for 10 minutes and usable once
+- Given the device enters a valid code, When pairing succeeds, Then it receives its own secret and the code stops working
+- Given my account already has 5 active devices, When I request another code, Then the request is rejected until one is removed
+- Given I remove a device, When it next contacts the server, Then it is rejected
+
+### US-07.5 Use Tasks on the E-ink Display (Version 1.1)
+> As a staff member in the shop, I want to see today's tasks on the display and tick them off by touch, so that I do not need my phone.
+
+**Acceptance Criteria**
+- Given a paired display, When it refreshes (default every 15 minutes), Then it shows all shared business tasks plus the paired user's own private tasks (marked as private), per `05` §10 decision A6; other people's private tasks never appear
+- Given a task was typed in Chinese or English, When it is displayed, Then it appears in the language it was typed
+- Given I touch a task's checkbox, When the device sends the touch, Then the server maps it to the task and the screen updates; a stale screen version is rejected and re-rendered
+- Given the display loses Wi-Fi, When it reconnects, Then it shows the latest state without duplicating actions
+
+### US-07.6 Voice Task Commands (V1.5)
+> As a staff member, owner or admin, I want to add, change or delete a task by speaking, so that I can manage tasks with my hands busy.
+
+**Acceptance Criteria**
+- Given voice is enabled (`VOICE_COMMANDS_ENABLED`) and I am staff, owner or admin, When I speak a command, Then I see a proposed change and nothing is saved until I confirm
+- Given the command is unclear, When it is interpreted, Then the system asks me to repeat or edit instead of guessing
+- Given the proposal is a delete, When I confirm, Then a second confirmation is required, enforced by the server
+- Given I am a customer, When I try a voice command, Then it is not available
+- Given a command was processed, When I look at stored data, Then no audio and no transcript were kept
+
+*Design: `06_AI_Agent_Design.md` §13 and `11_Security.md` §13.4.*
+
+---
+
 ## Cross-Module Non-Functional Requirements (Draft)
 
 > These need to be further refined together with `03_System_Architecture.md`; listed here as items to consider.
@@ -367,6 +441,9 @@ Corresponding backend module: `reports`
 | Data Privacy | Pet information and payment information require appropriate access control (users can only see their own data) |
 | WeChat Payment Verification SLA | Needs agreement with the business on a reasonable average verification turnaround (e.g. within 24 hours) |
 | Multi-Tenant Data Isolation | Core business-owned tables (Booking, Service, Payment via Booking, etc.) reserve a `business_id` field; in Version 1 all data belongs to Y&T Paws by default, but query logic should filter by `business_id` rather than hard-coding the assumption of "only one business." Pet is intentionally excluded — it belongs to its owning customer, not a business (see `01_Project_Overview.md` §11) |
+| Planned: Time Zone and Locale | Business-local times follow `Business.timezone`; the app has a CN/EN toggle; the e-ink display shows each task in the language it was typed |
+| Planned: Retention | Soft-deleted tasks are purged after 30 days; report media follows `mediaRetentionMonths`; shared links expire (default 7 days) and are revocable (`04` §9.8) |
+| Planned: Companion Device Security | Per-device secret, hashed at rest, accepted only on `/device/*`, revocable (`11_Security.md` §13.1) |
 
 ### V1 Help Center (non-AI)
 
@@ -405,3 +482,4 @@ Profile provides an in-app bilingual Help Center with keyword search, topic filt
 | 2026-08-08 | v0.25 | Synced the shipped booking care-information UI: customer, assigned staff and owner/admin visibility now mirrors backend authorization; failures provide an explicit retry action and the access policy has automated tests. Added fail-fast preview/production URL validation | Xiyun Liu |
 | 2026-08-08 | v0.26 | Made the single-Business bootstrap invariant concurrency-safe in PostgreSQL, added multi-device push registration and bilingual system notifications, and formalized external provider/security evidence as production release gates | Xiyun Liu |
 | 2026-08-09 | v0.27 | Added rotating hashed refresh sessions with per-device revocation, authenticated private media reads and Expo receipt reconciliation; added provider-neutral backup/restore/rollback verification commands | Xiyun Liu |
+| 2026-12-11 | v0.28 | Added Module 7 (planned): shared tasks (US-07.1), shop rules and staff skills (US-07.2), shared daily-report links (US-07.3), e-ink pairing and use (US-07.4/07.5, Version 1.1) and voice task commands (US-07.6, V1.5); added a roles note and three planned NFR rows. All V1 stories (US-01.1–US-06.2) are unchanged and still describe shipped behavior | Xiyun Liu |

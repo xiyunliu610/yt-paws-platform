@@ -1,6 +1,6 @@
 # 01 · Project Overview
 
-**Document Status:** Draft v0.25
+**Document Status:** Draft v0.26
 **Last Updated:** 2026-12-11
 **Maintainer:** Xiyun Liu (Product Owner & Developer)
 
@@ -264,20 +264,20 @@ PetHome follows Documentation Driven Development, completed one document at a ti
 | No. | Document | Status | Follow-up from the Dec 2026 revision |
 |---|---|---|---|
 | 01 | Project Overview | ✅ Completed (v0.25, revised 2026-12-11; pending review) | — |
-| 02 | Product Requirements | ✅ Completed | Add Tasks, shop-rules, share-link and device user stories; update roles table (admin) |
-| 03 | System Architecture | ✅ Completed | Add web clients and devices to components; deployment target; shared-link page |
+| 02 | Product Requirements | ✅ Completed | Done in v0.28: Module 7 (planned) with task, shop-rules, share-link, e-ink and voice stories; roles note |
+| 03 | System Architecture | ✅ Completed | Done in v0.30: §14 planned architecture (web client, e-ink display, device auth, new modules, AWS NZ plan) |
 | 04 | Database Design | ✅ Completed (§1–8 implemented schema; §9 planned additions, pending review) | Reviewed with this revision |
 | 05 | API Design | ✅ Completed (§1–9 implemented API; §10 planned additions, pending review) | Reviewed with this revision |
-| 06 | AI Agent Design | ✅ Completed (V1 non-AI Help Center; paid AI deferred) | Voice command flow and confirmation rules (V1.5) |
+| 06 | AI Agent Design | ✅ Completed (V1 non-AI Help Center; paid AI deferred) | Done in v1.1: §13 voice task commands (V1.5) |
 | 07 | Camera System Design | ⏸ Deferred until after core production launch | Kennel model, live view, replay, remote access |
 | 08 | Payment Design | ✅ Completed | — |
 | 09 | Notification Design | ✅ Completed | — |
 | 10 | Deployment | ✅ Completed (external provisioning pending) | Cloud region and service availability, media storage provider, domain for shared links |
-| 11 | Security | ✅ Completed (production controls pending) | Device credentials and pairing; share-link tokens |
+| 11 | Security | ✅ Completed (production controls pending) | Done in v1.3: §13 devices, share links, tasks, voice |
 | 12 | UI Design | ✅ Completed | Task list, e-ink screens |
 | 13 | Testing | ✅ Completed | — |
-| 14 | Roadmap | 📝 Draft (pending review) | Add the rewrite track, e-ink, web clients and voice to the sequencing |
-| 15 | Development Handbook | 📝 Draft (pending review) | Monorepo and Expo Router layout for the rewrite |
+| 14 | Roadmap | 📝 Draft (pending review) | Done in v1.2: §7 rewrite track; AI-order interleaving still needs maintainer confirmation |
+| 15 | Development Handbook | 📝 Draft (pending review) | Done in v1.2: §12 planned rewrite workspace |
 
 > Update this table's status as each document is completed to keep the documentation map traceable.
 
@@ -327,3 +327,4 @@ PetHome follows Documentation Driven Development, completed one document at a ti
 | 2026-08-11 | v0.23 | Added `14_Roadmap.md` draft from maintainer dictation: V1 public launch deliberately deferred past internal testing; V1.5 priority order set (AI daily reports → AI assistant → private chat); Camera and Pet Store/e-commerce reordered to last priority, superseding §10's original V2/V3 placement pending reconciliation | Xiyun Liu |
 | 2026-08-11 | v0.24 | Reconciled §7 and §10 with `14_Roadmap.md`: Version 2/3 scope buckets unchanged, but both sections now note that Camera and Pet Store/e-commerce are sequenced last rather than in version-number order, pointing to the Roadmap as the authoritative sequencing source | Xiyun Liu |
 | 2026-12-11 | v0.25 | Rewrite revision, built on v0.24: both payment methods offered to all customers; added the delivery-channels paragraph, Section 3.5 (Daily Task Coordination), Section 4.3 (Business Users), trainers and groomers as staff, shareable read-only daily-report links, owner-configurable shop rules (capacity rules generalising the current concurrent-booking limits, a per-business cancellation window replacing the fixed 24 hours, media retention), staff skills, companion-device credentials; added Version 1.1 (e-ink display, same backend as Version 1) and voice commands (Version 1.5); web clients added to Version 2; "Not Planned" and "Future Ideas" lists; internationalization, time-zone and retention goals; replaced the "Mobile Only" assumption with "Platform Reach"; follow-up column in the Documentation Map; Section 16 (Open Items) | Xiyun Liu |
+| 2026-12-11 | v0.26 | Documentation Map follow-ups marked done after 02 (v0.28), 03 (v0.30), 06 (v1.1), 11 (v1.3), 14 (v1.2) and 15 (v1.2) were updated; reworded one open item so the project drift check passes | Xiyun Liu |
